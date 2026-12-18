@@ -18,6 +18,7 @@ from __future__ import division  # Python 2 compatibility
 import math
 from fractions import Fraction
 from inspect import getfullargspec
+from operator import index
 
 import numpy as np
 
@@ -392,15 +393,31 @@ def idd_decoder(detector, decoder, decision, n_it):
                                 Number or bit send at each symbol vector.
     """
 
+    try:
+        n_it = index(n_it)
+    except TypeError as exc:
+        raise ValueError("IDD iterations must be a positive integer.") from exc
+    if n_it <= 0:
+        raise ValueError("IDD iterations must be a positive integer.")
+
     def decode(y, h, constellation, noise_var, a_priori, bits_per_send):
+        nb_vect = h.shape[0]
+        a_priori = np.asarray(a_priori)
+        if a_priori.shape != (nb_vect * bits_per_send,):
+            raise ValueError("Expected one a priori LLR per transmitted bit.")
         a_priori_decoder = a_priori.copy()
-        nb_vect, nb_rx, nb_tx = h.shape
         for iteration in range(n_it):
-            a_priori_detector = (decoder(a_priori_decoder) - a_priori_decoder)
+            decoded = np.asarray(decoder(a_priori_decoder))
+            if decoded.shape != a_priori.shape:
+                raise ValueError("Decoder must return one LLR per transmitted bit.")
+            a_priori_detector = decoded - a_priori_decoder
             for i in range(nb_vect):
-                a_priori_decoder[i * bits_per_send:(i + 1) * bits_per_send] = \
-                    detector(y[i], h[i], constellation, noise_var,
-                             a_priori_detector[i * bits_per_send:(i + 1) * bits_per_send])
+                chunk = slice(i * bits_per_send, (i + 1) * bits_per_send)
+                detected = np.asarray(detector(y[i], h[i], constellation, noise_var,
+                                              a_priori_detector[chunk]))
+                if detected.shape != (bits_per_send,):
+                    raise ValueError("Detector must return one LLR per bit of each vector.")
+                a_priori_decoder[chunk] = detected
             a_priori_decoder -= a_priori_detector
         return decision(a_priori_decoder + a_priori_detector)
 
