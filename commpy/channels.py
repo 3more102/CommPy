@@ -20,7 +20,7 @@ Channel Models (:mod:`commpy.channels`)
 from __future__ import division, print_function  # Python 2 compatibility
 
 from numpy import abs, sqrt, sum, zeros, identity, hstack, einsum, trace, kron, absolute, fromiter, array, exp, \
-    pi, cos
+    pi, cos, iscomplexobj
 from numpy.random import randn, random, standard_normal
 from scipy.linalg import sqrtm
 
@@ -698,7 +698,7 @@ def awgn(input_signal, snr_dB, rate=1.0):
     snr_linear = 10 ** (snr_dB / 10.0)
     noise_variance = avg_energy / (2 * rate * snr_linear)
 
-    if isinstance(input_signal[0], complex):
+    if iscomplexobj(input_signal):
         noise = (sqrt(noise_variance) * randn(len(input_signal))) + (sqrt(noise_variance) * randn(len(input_signal))*1j)
     else:
         noise = sqrt(2 * noise_variance) * randn(len(input_signal))
