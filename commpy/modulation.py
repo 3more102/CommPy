@@ -25,7 +25,7 @@ from bisect import insort
 import matplotlib.pyplot as plt
 from numpy import arange, array, zeros, pi, sqrt, log2, argmin, \
     hstack, repeat, tile, dot, shape, concatenate, exp, \
-    log, vectorize, empty, eye, kron, inf, full, abs, newaxis, minimum, clip, fromiter
+    log, vectorize, empty, eye, kron, inf, full, abs, newaxis, minimum, clip, fromiter, asarray, result_type
 from numpy.fft import fft, ifft
 from numpy.linalg import qr, norm
 from sympy.combinatorics.graycode import GrayCode
@@ -377,12 +377,12 @@ def kbest(y, h, constellation, K, noise_var=0, output_type='hard', demode=None):
     m = len(constellation)
     nb_can = 1
 
-    if isinstance(constellation[0], complex):
-        const_type = complex
-    else:
-        const_type = float
+    constellation = asarray(constellation)
+    const_type = constellation.dtype
     X = empty((nb_rx, K * m), dtype=const_type)  # Set of current candidates
-    d = tile(yt[:, None], (1, K * m))  # Corresponding distance vector
+    # Residuals must represent both the rotated observations and hypotheses.
+    residual_type = result_type(yt.dtype, r.dtype, const_type)
+    d = tile(yt.astype(residual_type, copy=False)[:, None], (1, K * m))
     d_tot = zeros(K * m, dtype=float)  # Corresponding total distance
     hyp = empty(K * m, dtype=const_type)  # Hypothesis vector
 
