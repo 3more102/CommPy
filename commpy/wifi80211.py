@@ -15,6 +15,8 @@ Wifi 802.11 simulation (:mod:`commpy.wifi80211`)
 import math
 from typing import List
 
+from operator import index
+
 import numpy as np
 
 import commpy.channelcoding.convcode as cc
@@ -126,6 +128,14 @@ class Wifi80211:
                  - 8 : 256-QAM 3/4
                  - 9 : 256-QAM 5/6
         """
+        if isinstance(mcs, (bool, np.bool_)):
+            raise ValueError("MCS must be an integer from 0 to 9.")
+        try:
+            mcs = index(mcs)
+        except TypeError as exc:
+            raise ValueError("MCS must be an integer from 0 to 9.") from exc
+        if not 0 <= mcs <= 9:
+            raise ValueError("MCS must be an integer from 0 to 9.")
         self.mcs = mcs
         self.modem = None
 
