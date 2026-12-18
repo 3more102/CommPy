@@ -641,11 +641,15 @@ def bec(input_bits, p_e):
 
     Returns
     -------
-    output_bits : 1D ndarray containing {0, 1}
-        Output bits from the channel.
+    output_bits : 1D ndarray containing {-1, 0, 1}
+        Output bits from the channel, with -1 representing erasure.
+        Boolean and unsigned inputs are returned in a signed integer dtype.
     """
-    output_bits = input_bits.copy()
-    output_bits[random(len(output_bits)) <= p_e] = -1
+    if input_bits.dtype.kind in ('b', 'u'):
+        output_bits = input_bits.astype('i{}'.format(input_bits.itemsize))
+    else:
+        output_bits = input_bits.copy()
+    output_bits[random(len(output_bits)) < p_e] = -1
     return output_bits
 
 
@@ -667,7 +671,7 @@ def bsc(input_bits, p_t):
         Output bits from the channel.
     """
     output_bits = input_bits.copy()
-    flip_locs = (random(len(output_bits)) <= p_t)
+    flip_locs = (random(len(output_bits)) < p_t)
     output_bits[flip_locs] = 1 ^ output_bits[flip_locs]
     return output_bits
 
