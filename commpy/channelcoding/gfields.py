@@ -56,6 +56,10 @@ class GF:
 
     # Overloading addition operator for Galois Field
     def __add__(self, x):
+        if not isinstance(x, GF):
+            return NotImplemented
+        if self.m != x.m:
+            raise ValueError("Both operands must belong to the same Galois field.")
         if len(self.elements) == len(x.elements):
             return GF(self.elements ^ x.elements, self.m)
         else:
@@ -63,6 +67,10 @@ class GF:
 
     # Overloading multiplication operator for Galois Field
     def __mul__(self, x):
+        if not isinstance(x, GF):
+            return NotImplemented
+        if self.m != x.m:
+            raise ValueError("Both operands must belong to the same Galois field.")
         if len(x.elements) == len(self.elements):
             prod_elements = arange(len(self.elements))
             for i in range(len(self.elements)):
