@@ -211,20 +211,26 @@ def ldpc_bp_decode(llr_vec, ldpc_code_params, decoder_algorithm, n_iters):
                 message_matrix.data *= .5
                 np.tanh(message_matrix.data, out=message_matrix.data)
 
-                # Runtime Warnings are expected when llr = 0. No warn should be raised as this case are expected.
-                with np.errstate(divide='ignore', invalid='ignore'):
-                    # Compute product as exponent of the sum of logarithm
-                    log2_msg_matrix = message_matrix.astype(complex).copy()
-                    np.log2(message_matrix.data.astype(complex), out=log2_msg_matrix.data)
-                    msg_products = np.exp2(log2_msg_matrix.sum(1)).real
+                # Each edge needs the product excluding itself. Use
+                # log magnitudes, sign parity and the number of exact
+                # zeros, rather than dividing the full product by the
+                # incoming edge (which becomes 0 / 0 for erasures).
+                row = message_matrix.row
+                n_rows = message_matrix.shape[0]
+                zero = message_matrix.data == 0
+                negative = message_matrix.data < 0
+                log_abs = np.zeros_like(message_matrix.data)
+                np.log(np.abs(message_matrix.data), out=log_abs, where=~zero)
+                row_log = np.bincount(row, weights=log_abs, minlength=n_rows)
+                row_zeros = np.bincount(row, weights=zero, minlength=n_rows)
+                row_negative = np.bincount(row, weights=negative, minlength=n_rows)
+                product = np.exp(np.minimum(row_log[row] - log_abs, 0))
+                product[(row_negative[row] - negative) % 2 == 1] *= -1
+                product[row_zeros[row] - zero > 0] = 0
 
-                    # Compute outgoing messages
-                    message_matrix.data = 1 / message_matrix.data
-                    message_matrix = message_matrix.multiply(msg_products)
-                    message_matrix.data.clip(-1, 1, message_matrix.data)
-                    np.arctanh(message_matrix.data, out=message_matrix.data)
-                    message_matrix.data *= 2
-                    message_matrix.data.clip(-_llr_max, _llr_max, message_matrix.data)
+                with np.errstate(divide='ignore'):
+                    # A saturated unit product maps to the existing LLR cap.
+                    message_matrix.data = np.clip(2 * np.arctanh(product), -_llr_max, _llr_max)
 
             elif decoder_algorithm == 'MSA':
                 message_matrix = message_matrix.tocsr()
