@@ -57,9 +57,8 @@ def rcosfilter(N, alpha, Ts, Fs):
         t = (x-N/2)*T_delta
         if t == 0.0:
             h_rc[x] = 1.0
-        elif alpha != 0 and t == Ts/(2*alpha):
-            h_rc[x] = (np.pi/4)*(np.sin(np.pi*t/Ts)/(np.pi*t/Ts))
-        elif alpha != 0 and t == -Ts/(2*alpha):
+        elif alpha != 0 and np.isclose(abs(t), Ts/(2*alpha),
+                                           rtol=4*np.finfo(float).eps, atol=0):
             h_rc[x] = (np.pi/4)*(np.sin(np.pi*t/Ts)/(np.pi*t/Ts))
         else:
             h_rc[x] = (np.sin(np.pi*t/Ts)/(np.pi*t/Ts))* \
@@ -105,10 +104,8 @@ def rrcosfilter(N, alpha, Ts, Fs):
         t = (x-N/2)*T_delta
         if t == 0.0:
             h_rrc[x] = 1.0 - alpha + (4*alpha/np.pi)
-        elif alpha != 0 and t == Ts/(4*alpha):
-            h_rrc[x] = (alpha/np.sqrt(2))*(((1+2/np.pi)* \
-                    (np.sin(np.pi/(4*alpha)))) + ((1-2/np.pi)*(np.cos(np.pi/(4*alpha)))))
-        elif alpha != 0 and t == -Ts/(4*alpha):
+        elif alpha != 0 and np.isclose(abs(t), Ts/(4*alpha),
+                                           rtol=4*np.finfo(float).eps, atol=0):
             h_rrc[x] = (alpha/np.sqrt(2))*(((1+2/np.pi)* \
                     (np.sin(np.pi/(4*alpha)))) + ((1-2/np.pi)*(np.cos(np.pi/(4*alpha)))))
         else:
