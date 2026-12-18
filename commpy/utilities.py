@@ -48,14 +48,13 @@ def dec2bitarray(in_number, bit_width):
     """
 
     if isinstance(in_number, (np.integer, int)):
-        return decimal2bitarray(in_number, bit_width).copy()
+        return decimal2bitarray(in_number, bit_width)
     result = np.zeros(bit_width * len(in_number), np.int8)
     for pox, number in enumerate(in_number):
-        result[pox * bit_width:(pox + 1) * bit_width] = decimal2bitarray(number, bit_width).copy()
+        result[pox * bit_width:(pox + 1) * bit_width] = _cached_decimal2bitarray(number, bit_width)
     return result
 
 
-@functools.lru_cache(maxsize=128, typed=False)
 def decimal2bitarray(number, bit_width):
     """
     Converts a positive integer to NumPy array of the specified size containing bits (0 and 1). This version is slightly
@@ -75,6 +74,12 @@ def decimal2bitarray(number, bit_width):
         Array containing the binary representation of all the input decimal(s).
 
     """
+    # Do not expose the cached array: the caller owns the returned bits.
+    return _cached_decimal2bitarray(number, bit_width).copy()
+
+
+@functools.lru_cache(maxsize=128, typed=False)
+def _cached_decimal2bitarray(number, bit_width):
     result = np.zeros(bit_width, np.int8)
     i = 1
     pox = 0
