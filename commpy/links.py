@@ -218,7 +218,6 @@ class LinkModel:
         # Computations
         for id_SNR in range(len(SNRs)):
             self.channel.set_SNR_dB(SNRs[id_SNR], float(code_rate), self.Es)
-            total_tx_send = 0
             bit_err = np.zeros(tx_max, dtype=int)
             chunk_loss = np.zeros(tx_max, dtype=int)
             chunk_count = np.zeros(tx_max, dtype=int)
@@ -256,10 +255,9 @@ class LinkModel:
                     chunk_loss[id_tx] += 1 if errors > 0 else 0
 
                 chunk_count[id_tx] += number_chunks_per_send
-                total_tx_send += 1
-            BERs[id_SNR] = bit_err.sum() / (total_tx_send * send_chunk)
+            BERs[id_SNR] = bit_err.sum() / (chunk_count.sum() * send_chunk)
             BEs[id_SNR] = bit_err
-            CEs[id_SNR] = np.where(bit_err > 0, 1, 0)
+            CEs[id_SNR] = chunk_loss
             NCs[id_SNR] = chunk_count
             if BEs[id_SNR].sum() < err_min:
                 break
