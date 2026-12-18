@@ -155,7 +155,7 @@ def gaussianfilter(N, alpha, Ts, Fs):
 
 def rectfilter(N, Ts, Fs):
     """
-    Generates a rectangular filter (FIR) impulse response.
+    Generates a unit rectangular pulse supported on [-Ts/2, Ts/2).
 
     Parameters
     ----------
@@ -164,10 +164,10 @@ def rectfilter(N, Ts, Fs):
         Length of the filter in samples.
 
     Ts : float
-        Symbol period in seconds.
+        Finite positive symbol period in seconds.
 
     Fs : float
-        Sampling Rate in Hz.
+        Finite positive sampling rate in Hz.
 
     Returns
     -------
@@ -179,8 +179,14 @@ def rectfilter(N, Ts, Fs):
         Impulse response of the rectangular filter.
     """
 
-    h_rect = np.ones(N)
+    if not np.isfinite(Ts) or Ts <= 0:
+        raise ValueError("Symbol period must be finite and positive.")
+    if not np.isfinite(Fs) or Fs <= 0:
+        raise ValueError("Sampling rate must be finite and positive.")
+
     T_delta = 1/float(Fs)
     time_idx = ((np.arange(N)-N/2))*T_delta
+    half_period = Ts / 2
+    h_rect = ((-half_period <= time_idx) & (time_idx < half_period)).astype(float)
 
     return time_idx, h_rect
