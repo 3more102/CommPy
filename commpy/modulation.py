@@ -25,7 +25,7 @@ from bisect import insort
 import matplotlib.pyplot as plt
 from numpy import arange, array, zeros, pi, sqrt, log2, argmin, \
     hstack, repeat, tile, dot, shape, concatenate, exp, \
-    log, vectorize, empty, eye, kron, inf, full, abs, newaxis, minimum, clip, fromiter
+    logaddexp, isfinite, vectorize, empty, eye, kron, inf, full, abs, newaxis, minimum, clip, fromiter
 from numpy.fft import fft, ifft
 from numpy.linalg import qr, norm
 from sympy.combinatorics.graycode import GrayCode
@@ -123,18 +123,18 @@ class Modem:
             demod_bits = dec2bitarray(index_list, self.num_bits_symbol)
 
         elif demod_type == 'soft':
+            if not isfinite(noise_var) or noise_var <= 0:
+                raise ValueError('noise_var must be finite and positive for soft demodulation')
             demod_bits = zeros(len(input_symbols) * self.num_bits_symbol)
-            for i in arange(len(input_symbols)):
-                current_symbol = input_symbols[i]
-                for bit_index in arange(self.num_bits_symbol):
-                    llr_num = 0
-                    llr_den = 0
-                    for bit_value, symbol in enumerate(self._constellation):
-                        if (bit_value >> bit_index) & 1:
-                            llr_num += exp((-abs(current_symbol - symbol) ** 2) / noise_var)
-                        else:
-                            llr_den += exp((-abs(current_symbol - symbol) ** 2) / noise_var)
-                    demod_bits[i * self.num_bits_symbol + self.num_bits_symbol - 1 - bit_index] = log(llr_num / llr_den)
+            labels = arange(len(self._constellation))
+            one_masks = [((labels >> bit) & 1).astype(bool)
+                         for bit in range(self.num_bits_symbol - 1, -1, -1)]
+            for i, current_symbol in enumerate(input_symbols):
+                scores = -abs(current_symbol - self._constellation) ** 2 / noise_var
+                for bit, ones in enumerate(one_masks):
+                    llr = logaddexp.reduce(scores[ones]) - logaddexp.reduce(scores[~ones])
+                    demod_bits[i * self.num_bits_symbol + bit] = llr
+
         else:
             raise ValueError('demod_type must be "hard" or "soft"')
 
