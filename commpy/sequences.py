@@ -15,8 +15,21 @@ Sequences (:mod:`commpy.sequences`)
 """
 __all__ = ['pnsequence', 'zcsequence']
 
+from itertools import islice
+
 import numpy as np
 from numpy import empty, exp, pi, arange, int8, fromiter, sum
+
+def _register_bits(values, order, name):
+    # Read only one extra item to reject oversized or infinite iterables.
+    bits = list(islice(values, order + 1))
+    if len(bits) != order:
+        raise ValueError(f"{name} has not the same length as pn_order")
+    if any(not isinstance(bit, (int, np.integer, bool, np.bool_, float, np.floating, str))
+           or bit not in (0, 1, "0", "1") for bit in bits):
+        raise ValueError(f"{name} must contain only binary values")
+    return fromiter((int(bit) for bit in bits), int8, order)
+
 
 def pnsequence(pn_order, pn_seed, pn_mask, seq_length):
     """
@@ -49,21 +62,15 @@ def pnsequence(pn_order, pn_seed, pn_mask, seq_length):
     Raises
     ------
     ValueError
-        If the pn_order is equal to the length of the strings pn_seed and pn_mask.
+        If the order is not positive, or the seed or mask has the wrong
+        length or contains a value other than 0 or 1.
 
     """
-    # Check if pn_order is equal to the length of the strings 'pn_seed' and 'pn_mask'
-    if len(pn_seed) != pn_order:
-        raise ValueError('pn_seed has not the same length as pn_order')
-    if len(pn_mask) != pn_order:
-        raise ValueError('pn_mask has not the same length as pn_order')
-
-    # Pre-allocate memory for output
+    if pn_order <= 0:
+        raise ValueError("pn_order must be positive")
+    sr = _register_bits(pn_seed, pn_order, "pn_seed")
+    mask = _register_bits(pn_mask, pn_order, "pn_mask")
     pnseq = empty(seq_length, int8)
-
-    # Convert input as array
-    sr = fromiter(pn_seed, int8, pn_order)
-    mask = fromiter(pn_mask, int8, pn_order)
 
     for i in range(seq_length):
         pnseq[i] = sr[-1]
