@@ -20,7 +20,7 @@ Channel Models (:mod:`commpy.channels`)
 from __future__ import division, print_function  # Python 2 compatibility
 
 from numpy import abs, sqrt, sum, zeros, identity, hstack, einsum, trace, kron, absolute, fromiter, array, exp, \
-    pi, cos
+    pi, cos, iscomplexobj
 from numpy.random import randn, random, standard_normal
 from scipy.linalg import sqrtm
 
@@ -202,7 +202,7 @@ class SISOFlatChannel(_FlatChannel):
                         If the noise standard deviation as not been set yet.
         """
 
-        if isinstance(msg[0], complex) and not self.isComplex:
+        if iscomplexobj(msg) and not self.isComplex:
             raise TypeError('Trying to propagate a complex message in a real channel.')
         nb_symb = len(msg)
 
@@ -231,7 +231,7 @@ class SISOFlatChannel(_FlatChannel):
             raise ValueError("With this parameters, the channel would add or remove energy.")
 
         self._fading_param = fading_param
-        self._isComplex = isinstance(fading_param[0], complex)
+        self._isComplex = iscomplexobj(fading_param[0])
 
     @property
     def k_factor(self):
@@ -351,7 +351,7 @@ class MIMOFlatChannel(_FlatChannel):
                         If the noise standard deviation noise_std as not been set yet.
         """
 
-        if isinstance(msg[0], complex) and not self.isComplex:
+        if iscomplexobj(msg) and not self.isComplex:
             raise TypeError('Trying to propagate a complex message in a real channel.')
         (nb_vect, mod) = divmod(len(msg), self.nb_tx)
 
@@ -465,7 +465,7 @@ class MIMOFlatChannel(_FlatChannel):
             raise ValueError("With this parameters, the channel would add or remove energy.")
 
         self._fading_param = fading_param
-        self._isComplex = isinstance(fading_param[0][0, 0], complex)
+        self._isComplex = iscomplexobj(fading_param[0])
 
     @property
     def k_factor(self):
