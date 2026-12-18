@@ -10,13 +10,17 @@ __all__ = ['RandInterlv']
 
 class _Interleaver:
 
+    def _check_block(self, in_array):
+        if len(in_array) != len(self.p_array):
+            raise ValueError("Interleaver block length must match the input length.")
+
     def interlv(self, in_array):
         """ Interleave input array using the specific interleaver.
 
         Parameters
         ----------
         in_array : 1D ndarray of ints
-            Input data to be interleaved.
+            Input data to be interleaved; its length must match the block.
 
         Returns
         -------
@@ -24,6 +28,7 @@ class _Interleaver:
             Interleaved output data.
 
         """
+        self._check_block(in_array)
         out_array = in_array[self.p_array]
         return out_array
 
@@ -33,7 +38,7 @@ class _Interleaver:
         Parameters
         ----------
         in_array : 1D ndarray of ints
-            Input data to be de-interleaved.
+            Input data to be de-interleaved; its length must match the block.
 
         Returns
         -------
@@ -41,6 +46,7 @@ class _Interleaver:
             De-interleaved output data.
 
         """
+        self._check_block(in_array)
         out_array = zeros(len(in_array), in_array.dtype)
         for index, element in enumerate(self.p_array):
             out_array[element] = in_array[index]
