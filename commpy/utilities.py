@@ -103,8 +103,10 @@ def bitarray2dec(in_bitarray):
 
     number = 0
 
-    for i in range(len(in_bitarray)):
-        number = number + in_bitarray[i] * pow(2, len(in_bitarray) - 1 - i)
+    # Keep accumulation in Python integers: NumPy scalar multiplication can
+    # overflow at the input dtype's width (e.g. int8 with an 8-bit QAM label).
+    for bit in in_bitarray:
+        number = (number << 1) + int(bit)
 
     return number
 
