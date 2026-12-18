@@ -146,12 +146,19 @@ def euclid_dist(in_array1, in_array2):
 
     Returns
     -------
-    distance : float
-        Squared Euclidean distance between two input arrays.
-    """
-    distance = ((in_array1 - in_array2) * (in_array1 - in_array2)).sum()
+    distance : int or float
+        Squared Euclidean distance between input arrays. Integer sample
+        arrays are evaluated exactly.
 
-    return distance
+    """
+    a, b = np.asarray(in_array1), np.asarray(in_array2)
+    if all(x.dtype.kind in 'iu' for x in (a, b)):
+        # Cast before subtracting: bit-width overflow can occur in either
+        # subtraction or squaring. float64 would lose adjacent int64 values.
+        delta = a.astype(object) - b.astype(object)
+    else:
+        delta = a - b
+    return np.square(delta).sum()
 
 
 def upsample(x, n):
