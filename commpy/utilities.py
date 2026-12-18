@@ -197,9 +197,10 @@ def signal_power(signal):
         Power of the input signal.
     """
 
-    @np.vectorize
-    def square_abs(s):
-        return abs(s) ** 2
-
-    P = np.mean(square_abs(signal))
-    return P
+    values = np.asarray(signal)
+    if not values.size:
+        raise ValueError("Power requires at least one sample.")
+    # Widen before abs and square, so integer ADC minima and narrow
+    # floating-point samples cannot overflow at their storage precision.
+    values = values.astype(np.result_type(values.dtype, np.float64), copy=False)
+    return np.mean(np.square(np.abs(values)))
