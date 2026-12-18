@@ -95,7 +95,7 @@ def zcsequence(u, seq_length, q=0):
         ZC sequence generated.
     """
 
-    for el in [u,seq_length,q]:
+    for el in [u,seq_length]:
         if not float(el).is_integer():
             raise ValueError('{} is not an integer'.format(el))
     if u<=0:
@@ -104,6 +104,12 @@ def zcsequence(u, seq_length, q=0):
         raise ValueError('u is not stricly smaller than seq_length')
     if np.gcd(u,seq_length)!=1:
         raise ValueError('the greatest common denominator of u and seq_length is not 1')
+
+    # Integer shifts are periodic in the sequence length. Reduce before
+    # floating-point phase arithmetic, which loses low bits for large q.
+    if not isinstance(q, (int, np.integer)) and not float(q).is_integer():
+        raise ValueError('{} is not an integer'.format(q))
+    q = int(q) % int(seq_length)
 
     cf = seq_length%2
     n = np.arange(seq_length)
