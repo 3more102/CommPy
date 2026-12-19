@@ -27,6 +27,13 @@ from scipy.linalg import sqrtm
 __all__ = ['SISOFlatChannel', 'MIMOFlatChannel', 'bec', 'bsc', 'awgn']
 
 
+def _unit_spatial_phase(value, name):
+    phase = complex(value)
+    if not abs(abs(phase) - 1) <= 1e-4:
+        raise ValueError('abs({}) must be one.'.format(name))
+    return phase
+
+
 class _FlatChannel(object):
 
     def __init__(self):
@@ -520,10 +527,8 @@ class MIMOFlatChannel(_FlatChannel):
                     If betat or betar are negative.
         """
         # Check inputs
-        if abs(t) - 1 > 1e-4:
-            raise ValueError('abs(t) must be one.')
-        if abs(r) - 1 > 1e-4:
-            raise ValueError('abs(r) must be one.')
+        t = _unit_spatial_phase(t, 't')
+        r = _unit_spatial_phase(r, 'r')
 
         # Construct the exponent matrix
         expo_tx = fromiter((j - i for i in range(self.nb_tx) for j in range(self.nb_tx)), int, self.nb_tx ** 2)
@@ -602,10 +607,8 @@ class MIMOFlatChannel(_FlatChannel):
                     If betat or betar are negative.
         """
         # Check inputs
-        if abs(t) - 1 > 1e-4:
-            raise ValueError('abs(t) must be one.')
-        if abs(r) - 1 > 1e-4:
-            raise ValueError('abs(r) must be one.')
+        t = _unit_spatial_phase(t, 't')
+        r = _unit_spatial_phase(r, 'r')
 
         # Scaling
         nb_antennas = mean.size
