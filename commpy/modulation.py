@@ -453,7 +453,7 @@ def best_first_detector(y, h, constellation, stack_size, noise_var, demode, llr_
     Returns
     -------
     x : 1D ndarray of Log-Likelihood Ratios.
-        Detected vector (length: num_receive_antennas).
+        One LLR per transmitted bit (length: num_transmit_antennas * log2(len(constellation))).
     """
 
     class _Node:
@@ -495,7 +495,7 @@ def best_first_detector(y, h, constellation, stack_size, noise_var, demode, llr_
             return _Node(children_symb_vectors[:, ordering], children_metric[ordering])
 
     # Extract information from arguments
-    nb_tx, nb_rx = h.shape
+    nb_tx = h.shape[1]
     constellation = array(constellation)
     m = constellation.size
     modulation_order = int(log2(m))
