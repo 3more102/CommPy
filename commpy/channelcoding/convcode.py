@@ -709,7 +709,8 @@ def viterbi_decode(coded_bits, trellis, tb_depth=None, decoding_type='hard'):
 
     decoded_symbols = np.zeros([trellis.number_states, tb_depth], 'int')
     decoded_bits = np.empty(int(math.ceil((L + tb_depth) / k) * k), 'int')
-    r_codeword = np.zeros(n, 'int')
+    # Keep padding separate: received codewords below are views of coded_bits.
+    pad_codeword = np.full(n, -1 if decoding_type == 'unquantized' else 0, dtype=int)
 
     tb_count = 1
     count = 0
@@ -722,16 +723,11 @@ def viterbi_decode(coded_bits, trellis, tb_depth=None, decoding_type='hard'):
         # Get the received codeword corresponding to t
         if t <= L // k:
             r_codeword = coded_bits[(t-1)*n:t*n]
-        # Pad with '0'
+        # Use traceback padding without writing into the final received codeword.
         else:
-            if decoding_type == 'hard':
-                r_codeword[:] = 0
-            elif decoding_type == 'soft':
-                r_codeword[:] = 0
-            elif decoding_type == 'unquantized':
-                r_codeword[:] = -1
-            else:
-                raise ValueError('The available decoding types are "hard", "soft" and "unquantized')
+            if decoding_type not in ('hard', 'soft', 'unquantized'):
+                raise ValueError('The available decoding types are "hard", "soft" and "unquantized"')
+            r_codeword = pad_codeword
 
         _acs_traceback(r_codeword, trellis, decoding_type, path_metrics, paths,
                 decoded_symbols, decoded_bits, tb_count, t, count, tb_depth,
