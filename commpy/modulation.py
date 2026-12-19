@@ -82,7 +82,9 @@ class Modem:
         Parameters
         ----------
         input_bits : 1D ndarray of ints
-            Inputs bits to be modulated (mapped).
+            Input bits to be modulated (mapped). The number of bits must
+            be a multiple of the number of bits per symbol. An empty input
+            produces an empty array with the constellation dtype.
 
         Returns
         -------
@@ -90,10 +92,16 @@ class Modem:
             Modulated complex symbols.
 
         """
+        n = len(input_bits)
+        if n == 0:
+            return self._constellation[:0].copy()
+        if self.num_bits_symbol == 0 or n % self.num_bits_symbol:
+            raise ValueError("Input must contain complete symbols.")
+
         mapfunc = vectorize(lambda i:
                             self._constellation[bitarray2dec(input_bits[i:i + self.num_bits_symbol])])
 
-        baseband_symbols = mapfunc(arange(0, len(input_bits), self.num_bits_symbol))
+        baseband_symbols = mapfunc(arange(0, n, self.num_bits_symbol))
 
         return baseband_symbols
 
