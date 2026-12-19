@@ -148,7 +148,7 @@ def ldpc_bp_decode(llr_vec, ldpc_code_params, decoder_algorithm, n_iters):
     Parameters
     ----------
     llr_vec : 1D array of float with a length multiple of block length.
-        Received codeword LLR values from the channel. They will be clipped in [-500, 500].
+        Received codeword LLR values from the channel. The decoder clips a local copy to [-500, 500].
 
     ldpc_code_params : dictionary that at least contains these parameters
         Parameters of the LDPC code as provided by `get_ldpc_code_params`:
@@ -182,8 +182,8 @@ def ldpc_bp_decode(llr_vec, ldpc_code_params, decoder_algorithm, n_iters):
         LLR values corresponding to the decoded output.
     """
 
-    # Clip LLRs
-    llr_vec.clip(-_llr_max, _llr_max, llr_vec)
+    # Clip LLRs without changing the receiver's buffer.
+    llr_vec = np.clip(llr_vec, -_llr_max, _llr_max)
 
     # Build parity_check_matrix if required
     if ldpc_code_params.get('parity_check_matrix') is None:
