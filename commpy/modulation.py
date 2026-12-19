@@ -607,8 +607,9 @@ def max_log_approx(y, h, noise_var, pts_list, demode):
     h : 2D ndarray
         Channel Matrix (shape: num_receive_antennas x num_transmit_antennas)
 
-    noise_var : positive float
-        Noise variance
+    noise_var : nonnegative float
+        Noise variance. At zero, equal bit distances give zero LLR and
+        unequal distances give signed infinity.
 
     pts_list : 2D ndarray of constellation points
         Set of points to compute max log approximation (points are column-wise).
@@ -642,5 +643,13 @@ def max_log_approx(y, h, noise_var, pts_list, demode):
 
         # Compute LLR
         LLR[k] = min(norms0) - min(norms1)
+
+    if noise_var == 0:
+        # Use the limit from positive noise variance rather than divide 0/0
+        # when both bit hypotheses give exactly the same distance.
+        result = -LLR
+        result[result > 0] = inf
+        result[result < 0] = -inf
+        return result
 
     return -LLR / (2 * noise_var)
