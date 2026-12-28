@@ -75,13 +75,25 @@ class GF:
         """
         Convert Galois field elements from power form to tuple form representation.
         """
-        y = zeros(len(self.elements))
-        for idx, i in enumerate(self.elements):
-            if 2**i < 2**self.m:
-                y[idx] = 2**i
-            else:
-                y[idx] = polydivide(2**i, self.prim_poly)
-        return GF(y, self.m)
+        if self.m < 1 or (self.elements < 0).any():
+            raise ValueError(
+                "Power form requires a positive field order and non-negative exponents")
+
+        # The primitive element has order 2**m - 1. Build only the required
+        # part of its orbit by multiplication by x modulo the primitive
+        # polynomial, keeping intermediates as ordinary Python integers.
+        # This avoids NumPy overflow from explicitly constructing 2**i.
+        field_size = 1 << int(self.m)
+        exponents = self.elements % (field_size - 1)
+        powers = zeros(int(exponents.max()) + 1, dtype=int)
+        value = 1
+        primitive = int(self.prim_poly)
+        for i in range(len(powers)):
+            powers[i] = value
+            value <<= 1
+            if value & field_size:
+                value ^= primitive
+        return GF(powers[exponents], self.m)
 
     def tuple_to_power(self):
         """
