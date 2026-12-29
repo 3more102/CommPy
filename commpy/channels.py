@@ -20,7 +20,7 @@ Channel Models (:mod:`commpy.channels`)
 from __future__ import division, print_function  # Python 2 compatibility
 
 from numpy import abs, sqrt, sum, zeros, identity, hstack, einsum, trace, kron, absolute, fromiter, array, exp, \
-    pi, cos
+    pi, cos, isfinite, isrealobj, isclose, finfo
 from numpy.random import randn, random, standard_normal
 from scipy.linalg import sqrtm
 
@@ -227,7 +227,16 @@ class SISOFlatChannel(_FlatChannel):
 
     @fading_param.setter
     def fading_param(self, fading_param):
-        if fading_param[1] + absolute(fading_param[0]) ** 2 != 1:
+        mean, variance = fading_param
+        if not isrealobj(variance) or not isfinite(variance) or variance < 0:
+            raise ValueError("The channel variance must be finite, real and nonnegative.")
+        if not isfinite(mean):
+            raise ValueError("The channel mean must be finite.")
+
+        # Normalized coefficients calculated in double precision can differ
+        # from unit power by a few ULPs. Reject actual power mismatches.
+        if not isclose(variance + absolute(mean) ** 2, 1,
+                       rtol=0, atol=8 * finfo(float).eps):
             raise ValueError("With this parameters, the channel would add or remove energy.")
 
         self._fading_param = fading_param
